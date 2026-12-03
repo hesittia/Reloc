@@ -2,47 +2,42 @@ name: Build unsigned iOS IPA
 
 on:
   workflow_dispatch:
-    push:
-        branches:
-              - main
+  push:
+    branches:
+      - main
 
-              permissions:
-                contents: read
+permissions:
+  contents: read
 
-                jobs:
-                  build:
-                      runs-on: macos-latest
-                          steps:
-                                - name: Check out source
-                                        uses: actions/checkout@v4
-
-                                              - name: Install XcodeGen
-                                                      run: brew install xcodegen
-
-                                                            - name: Generate Xcode project
-                                                                    run: xcodegen generate
-
-                                                                          - name: Build for iPhone and iPad
-                                                                                  run: |
-                                                                                            xcodebuild build \
-                                                                                                        -project Reloc.xcodeproj \
-                                                                                                                    -scheme Reloc \
-                                                                                                                                -configuration Release \
-                                                                                                                                            -sdk iphoneos \
-                                                                                                                                                        -derivedDataPath build/DerivedData \
-                                                                                                                                                                    CODE_SIGNING_ALLOWED=NO
-                                                                                                                                                                    
-                                                                                                                                                                          - name: Package unsigned IPA
-                                                                                                                                                                                  run: |
-                                                                                                                                                                                            mkdir -p build/Payload
-                                                                                                                                                                                                      ditto build/DerivedData/Build/Products/Release-iphoneos/Reloc.app build/Payload/Reloc.app
-                                                                                                                                                                                                                cd build
-                                                                                                                                                                                                                          zip -qr Reloc.ipa Payload
-                                                                                                                                                                                                                          
-                                                                                                                                                                                                                                - name: Upload IPA artifact
-                                                                                                                                                                                                                                        uses: actions/upload-artifact@v4
-                                                                                                                                                                                                                                                with:
-                                                                                                                                                                                                                                                          name: Reloc-unsigned-ipa
-                                                                                                                                                                                                                                                                    path: build/Reloc.ipa
-                                                                                                                                                                                                                                                                              if-no-files-found: error
-                                                                                                                                                                                                                                                                                        retention-days: 7
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate Xcode project
+        run: xcodegen generate
+      - name: Build for iPhone and iPad
+        run: |
+          xcodebuild build \
+            -project Reloc.xcodeproj \
+            -scheme Reloc \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p build/Payload
+          ditto build/DerivedData/Build/Products/Release-iphoneos/Reloc.app build/Payload/Reloc.app
+          cd build
+          zip -qr Reloc.ipa Payload
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Reloc-unsigned-ipa
+          path: build/Reloc.ipa
+          if-no-files-found: error
+          retention-days: 7
